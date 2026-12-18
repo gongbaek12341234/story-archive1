@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공백의 스토리 저장소 — Archive of the Void</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Cinzel, Noto Serif KR, Noto Sans KR, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+         * 디자인 토큰 & 커스텀 테마 스타일
+         * ========================================================= */
+        :root {
+            --bg-obsidian: #0a0a0c;
+            --bg-surface: #121216;
+            --gold-accent: #c5a059;
+            --gold-bright: #ead6a7;
+            --crimson-accent: #8a1c1c;
+            --crimson-bright: #c93b3b;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-obsidian);
+            color: #e4e4e7;
+            font-family: 'Noto Sans KR', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .font-serif-kr { font-family: 'Noto Serif KR', serif; }
+        .font-mono-tab {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 골드 메탈릭 텍스트 */
+        .text-gold-metallic {
+            background: linear-gradient(180deg, #f5e6c4 0%, #c5a059 52%, #8e6d31 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(197, 160, 89, 0.16);
+        }
+
+        /* 비네트 & 필름 그레인 */
+        .vignette-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            background: radial-gradient(circle at 50% 35%, transparent 25%, rgba(10, 10, 12, 0.72) 78%, #040406 100%);
+        }
+
+        .grain-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.04;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.5px, transparent 0.5px);
+            background-size: 3px 3px;
+        }
+
+        /* 글래스모피즘 카드 */
+        .void-card {
+            background: linear-gradient(160deg, rgba(22, 22, 28, 0.82) 0%, rgba(12, 12, 16, 0.9) 100%);
+            border: 1px solid rgba(197, 160, 89, 0.16);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .void-card-hover {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+        }
+        .void-card-hover:hover {
+            transform: translateY(-3px);
+            border-color: rgba(197, 160, 89, 0.48);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.7), 0 0 24px rgba(197, 160, 89, 0.08);
+        }
+
+        /* 잠금(CLASSIFIED) 카드 글리치/노이즈 호버 효과 */
+        .locked-card {
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(16, 16, 20, 0.92),
+                rgba(16, 16, 20, 0.92) 8px,
+                rgba(24, 14, 16, 0.92) 8px,
+                rgba(24, 14, 16, 0.92) 16px
+            );
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .locked-card:hover {
+            border-color: rgba(138, 28, 28, 0.55);
+            box-shadow: 0 0 28px rgba(138, 28, 28, 0.2);
+        }
+        .locked-card:hover .glitch-text {
+            animation: glitchShake 0.35s linear infinite;
+            color: #c93b3b;
+        }
+        @keyframes glitchShake {
+            0% { transform: translate(0); }
+            25% { transform: translate(-1.5px, 1px); }
+            50% { transform: translate(1.5px, -1px); }
+            75% { transform: translate(-1px, -1px); }
+            100% { transform: translate(0); }
+        }
+
+        /* 계급 버튼 활성화 */
+        .tier-tab {
+            transition: all 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(16, 16, 21, 0.75);
+        }
+        .tier-tab:hover, .tier-tab.active {
+            border-color: rgba(197, 160, 89, 0.58);
+            background: rgba(28, 23, 18, 0.88);
+        }
+        .tier-tab.tier-semi.active, .tier-tab.tier-semi:hover {
+            border-color: rgba(190, 46, 46, 0.85);
+            background: rgba(36, 13, 16, 0.9);
+            box-shadow: 0 0 22px rgba(138, 28, 28, 0.35);
+        }
+
+        /* 부드러운 페이드인 */
+        .view-fade {
+            animation: viewFadeIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes viewFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0c; }
+        ::-webkit-scrollbar-thumb { background: #27272e; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c5a059; }
+    </style>
+</head>
+<body class="relative flex flex-col selection:bg-[#8a1c1c] selection:text-white">
+
+    <!-- 배경 파티클 캔버스 & 비네트 -->
+    <canvas id="void-particles" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="vignette-layer"></div>
+    <div class="grain-layer"></div>
+
+    <!-- =========================================================
+         상단 네비게이션 바 (공백의 스토리 저장소)
+         ========================================================= -->
+    <header class="sticky top-0 z-40 w-full border-b border-[#c5a059]/15 bg-[#0a0a0c]/85 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- 브랜드 로고 -->
+            <button type="button" onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group">
+                <div class="w-8 h-8 rounded-lg border border-[#c5a059]/45 bg-[#151310] flex items-center justify-center text-[#c5a059] font-cinzel font-bold text-sm group-hover:border-[#c5a059] transition">
+                    V
+                </div>
+                <div>
+                    <div class="text-sm sm:text-base font-serif-kr font-bold tracking-wider text-neutral-100 group-hover:text-[#ead6a7] transition">
+                        공백의 스토리 저장소
+                    </div>
+                    <div class="text-[9px] sm:text-[10px] font-cinzel tracking-[0.22em] text-[#c5a059]/75 uppercase leading-none">
+                        Archive of the Void
+                    </div>
+                </div>
+            </button>
+
+            <!-- 메인 네비게이션 링크 -->
+            <nav class="flex items-center gap-1 sm:gap-2">
+                <button type="button" data-nav="home" onclick="navigateTo('home')" class="nav-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-neutral-300 hover:text-[#ead6a7] transition">
+                    홈
+                </button>
+                <button type="button" data-nav="archive" onclick="navigateTo('archive')" class="nav-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-neutral-300 hover:text-[#ead6a7] transition">
+                    스토리 목록
+                </button>
+                <button type="button" id="admin-nav-btn" onclick="openAdminGate()" class="ml-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-mono-tab border border-white/10 bg-white/[0.03] text-neutral-400 hover:border-[#c5a059]/50 hover:text-[#ead6a7] transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    <span class="hidden sm:inline">관리자</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         메인 동적 뷰 컨테이너
+         ========================================================= -->
+    <main id="app-root" class="relative z-10 flex-1 w-full">
+        <!-- JavaScript가 현재 라우트에 맞는 화면을 렌더링합니다 -->
+    </main>
+
+    <!-- =========================================================
+         하단 푸터 (공백의 스토리 저장소)
+         ========================================================= -->
+    <footer class="relative z-10 w-full border-t border-white/10 bg-[#070709]/90 mt-16">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+            <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
+                <span class="font-serif-kr font-semibold text-neutral-300 tracking-wider">공백의 스토리 저장소</span>
+                <span class="hidden sm:inline text-neutral-700">|</span>
+                <span class="font-cinzel tracking-[0.2em] text-[#c5a059]/75 uppercase">Archive of the Void</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono-tab text-[11px]">
+                <span id="sync-status-badge" class="inline-flex items-center gap-1.5 text-neutral-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>ARCHIVE ONLINE</span>
+                </span>
+                <span class="text-neutral-700">//</span>
+                <span>© 2026 VOID ARCHIVE</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         모달: 이미지 라이트박스
+         ========================================================= -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+        <button type="button" onclick="closeLightbox()" class="absolute top-5 right-5 p-2.5 rounded-full bg-white/10 text-white hover:bg-[#8a1c1c] transition" aria-label="닫기">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        <div class="max-w-4xl w-full flex flex-col items-center">
+            <img id="lightbox-img" src="" alt="확대 이미지" class="max-h-[80vh] w-auto rounded-xl border border-[#c5a059]/30 shadow-2xl object-contain">
+            <p id="lightbox-caption" class="mt-3 text-sm text-neutral-300 tracking-wide"></p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         모달: 관리자 비밀번호 로그인
+         ========================================================= -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="void-card rounded-2xl max-w-sm w-full p-6 relative">
+            <button type="button" onclick="closeAdminLogin()" class="absolute top-4 right-4 text-neutral-400 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+            <div class="text-xs font-mono-tab tracking-[0.22em] text-[#c5a059] uppercase mb-1">Admin Access</div>
+            <h3 class="text-xl font-serif-kr font-bold text-white mb-2">관리자 인증</h3>
+            <p class="text-xs text-neutral-400 mb-5">시리즈, 에피소드 및 메인 표지를 관리하려면 비밀번호를 입력하세요.</p>
+
+            <form id="admin-login-form" class="space-y-4">
+                <div>
+                    <input id="admin-password-input" type="password" placeholder="비밀번호 입력 (기본: void2026)" autocomplete="current-password"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#c5a059]">
+                    <p id="admin-login-error" class="hidden mt-2 text-xs text-[#e05252]">비밀번호가 올바르지 않습니다.</p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8a1c1c] to-[#691313] hover:from-[#a32222] hover:to-[#8a1c1c] text-white text-sm font-medium tracking-wider transition shadow-lg">
+                    인증하기
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         모달: 커스텀 삭제 확인 (confirm() 대체)
+         ========================================================= -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="void-card rounded-2xl max-w-sm w-full p-6">
+            <h3 class="text-lg font-serif-kr font-bold text-white mb-2">삭제 확인</h3>
+            <p id="confirm-modal-text" class="text-sm text-neutral-300 mb-6">정말 삭제하시겠습니까?</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-white/15 text-xs text-neutral-300 hover:bg-white/5 transition">취소</button>
+                <button type="button" id="confirm-modal-ok" class="px-4 py-2 rounded-xl bg-[#8a1c1c] hover:bg-[#a82424] text-xs font-medium text-white transition">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         토스트 알림 (alert() 대체)
+         ========================================================= -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-5 py-2.5 rounded-full bg-[#181614] border border-[#c5a059]/50 text-[#ead6a7] text-xs sm:text-sm tracking-wide shadow-2xl transition-all duration-300">
+        알림 메시지
+    </div>
+
+    <!-- =========================================================
+         애플리케이션 스크립트 (로컬 저장소 + Firebase 자동 연동)
+         ========================================================= -->
+    <script>
+        /* =========================================================
+         * 1. 기본 초기 데이터 (저장된 데이터가 없을 때 사용)
+         * ========================================================= */
+        const STORAGE_KEY = 'void_story_archive_v1';
+
+        const DEFAULT_CONFIG = {
+            featuredSeriesId: 'series-1',
+            featuredTitle: 'GRANIUM LEAGUE',
+            featuredSubtitle: '티끌(Granum) 같은 자들의 잔혹한 연회',
+            countdownTarget: '2026-12-20T21:00:00+09:00',
+            backgroundImage: ''
+        };
+
+        const DEFAULT_SERIES = [
+            {
+                id: 'series-1',
+                order: 1,
+                title: '그레니엄 리그',
+                subtitle: 'GRANIUM LEAGUE',
+                badge: '공개예정 2026 / 12 / 20',
+                synopsis: '4계급 사회에서 누구의 소유도 아닌 준시민들이 귀족들의 유흥으로 납치되어 벌이는 서바이벌 리그.',
+                coverImage: 'https://placehold.co/800x450/151113/c5a059?text=01.+GRANIUM+LEAGUE',
+                locked: false
+            },
+            {
+                id: 'series-2',
+                order: 2,
+                title: '크로노스 브레이크',
+                subtitle: 'CHRONOS BREAK',
+                badge: '공개예정 2026 / 12 / 25',
+                synopsis: '과거로 돌아가는 선택이 반복되면서 시간선이 어긋나고 붕괴하며 벌어지는 사건을 다룬 SF 미스터리 스토리.',
+                coverImage: 'https://placehold.co/800x450/0f141c/c5a059?text=02.+CHRONOS+BREAK',
+                locked: false
+            },
+            {
+                id: 'series-3',
+                order: 3,
+                title: '미공개 스토리 III',
+                subtitle: 'CLASSIFIED FILE 03',
+                badge: 'LOCKED / CLASSIFIED',
+                synopsis: '접근이 제한된 세 번째 세계관 기록입니다.',
+                coverImage: '',
+                locked: true
+            },
+            {
+                id: 'series-4',
+                order: 4,
+                title: '미공개 스토리 IV',
+                subtitle: 'CLASSIFIED FILE 04',
+                badge: 'LOCKED / CLASSIFIED',
+                synopsis: '접근이 제한된 네 번째 세계관 기록입니다.',
+                coverImage: '',
+                locked: true
+            },
+            {
+                id: 'series-5',
+                order: 5,
+                title: '미공개 스토리 V',
+                subtitle: 'CLASSIFIED FILE 05',
+                badge: 'LOCKED / CLASSIFIED',
+                synopsis: '접근이 제한된 다섯 번째 세계관 기록입니다.',
+                coverImage: '',
+                locked: true
+            }
+        ];
+
+        const DEFAULT_EPISODES = [
+            {
+                id: 'ep-granium-0',
+                seriesId: 'series-1',
+                episodeNumber: 0,
+                title: '프롤로그 : 티끌의 초대장',
+                summary: '아무도 찾지 않는 밤, 준시민 구역에 떨어진 붉은 봉인.',
+                image: 'https://placehold.co/900x480/181012/c5a059?text=PROLOGUE+%E2%80%94+GRANIUM+LEAGUE',
+                body: '화려한 샹들리에 아래에서 귀족들은 지루한 밤을 보내고 있었다.\n\n노예는 값비싼 재산이었고, 시민은 법의 울타리 안에 있었다. 그러나 그 어디에도 속하지 못한 자들—범죄자, 빚쟁이, 유령 출생자, 그리고 가문에서 버려진 귀족 추방자들—은 달랐다.\n\n그들이 사라져도 누구 하나 장부를 들추지 않는다.\n\n그날 밤, 첫 번째 참가자의 손에 검은 초대장이 쥐어졌다.',
+                publishedAt: '2026-12-18'
+            }
+        ];
+
+        const GRANIUM_TIERS = {
+            noble: {
+                title: '귀족 (Aristocrat)',
+                badge: 'TIER I',
+                color: 'text-[#c5a059]',
+                desc: '국가의 지배층. 지루함을 달래기 위해 은밀히 서바이벌 리그를 주최하고 베팅을 즐김.',
+                subTags: []
+            },
+            citizen: {
+                title: '시민 (Citizen)',
+                badge: 'TIER II',
+                color: 'text-neutral-200',
+                desc: '법적 보호와 재산을 가진 일반 계층.',
+                subTags: []
+            },
+            semi: {
+                title: '준시민 (Semi-Citizen)',
+                badge: 'TIER III · TARGET',
+                color: 'text-[#c93b3b]',
+                desc: '법적으로 그 누구의 소유도 아닌 존재. 사라져도 재산적·법적 문제가 생기지 않아 리그의 표적이 됨.',
+                subTags: [
+                    { name: '범죄자', desc: '중범죄를 저지르고 법적 보호를 박탈당한 자들.' },
+                    { name: '빚쟁이', desc: '막대한 빚과 세금을 갚지 못해 시민권이 강등된 신분 파산자들.' },
+                    { name: '유령 출생자', desc: '출생 기록이 누락되거나 소실되어 서류상 존재하지 않는 무호적자들.' },
+                    { name: '귀족 추방자', desc: '권력 다툼이나 가문의 수치로 인해 지위를 잃고 버려진 몰락 귀족들.' }
+                ]
+            },
+            slave: {
+                title: '노예 (Slave)',
+                badge: 'TIER IV',
+                color: 'text-neutral-400',
+                desc: '귀족과 시민의 사유재산. 손실 시 재산 피해가 발생해 리그에 투입되지 않음.',
+                subTags: []
+            }
+        };
+
+        /* =========================================================
+         * 2. 앱 전역 상태
+         * ========================================================= */
+        const state = {
+            route: 'home',            // 'home' | 'archive' | 'series' | 'reader' | 'admin'
+            selectedSeriesId: null,
+            selectedEpisodeId: null,
+            activeTier: 'semi',
+            previewZeroState: false,
+            isAdmin: false,
+            adminTab: 'series',       // 'series' | 'episodes' | 'cover'
+            editingEpisodeId: null,
+            config: structuredClone(DEFAULT_CONFIG),
+            series: structuredClone(DEFAULT_SERIES),
+            episodes: structuredClone(DEFAULT_EPISODES)
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let fb = null;
+        let countdownInterval = null;
+        let pendingConfirmAction = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'void-story-archive';
+
+        /* =========================================================
+         * 3. 로컬 저장소(localStorage) & Firebase 자동 연동
+         * ========================================================= */
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.config) state.config = { ...DEFAULT_CONFIG, ...parsed.config };
+                if (Array.isArray(parsed.series) && parsed.series.length > 0) state.series = parsed.series;
+                if (Array.isArray(parsed.episodes)) state.episodes = parsed.episodes;
+            } catch (err) {
+                console.warn('Local load skipped:', err);
+            }
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    config: state.config,
+                    series: state.series,
+                    episodes: state.episodes
+                }));
+            } catch (err) {
+                console.warn('Local save skipped:', err);
+            }
+        }
+
+        async function initFirebase() {
+            const badge = document.getElementById('sync-status-badge');
+            loadLocalState();
+            render();
+
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>ARCHIVE READY</span>';
+                    return;
+                }
+
+                const [appMod, authMod, fsMod] = await Promise.all([
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+                ]);
+                fb = fsMod;
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = appMod.initializeApp(firebaseConfig);
+                auth = authMod.getAuth(app);
+                db = fsMod.getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await authMod.signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await authMod.signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                if (!currentUser) return;
+
+                await seedInitialDataIfEmpty();
+
+                fb.onSnapshot(
+                    fb.doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'),
+                    (snap) => {
+                        if (snap.exists()) {
+                            state.config = { ...DEFAULT_CONFIG, ...snap.data() };
+                            saveLocalState();
+                            render();
+                        }
+                    },
+                    (err) => console.error('Config snapshot error:', err)
+                );
+
+                fb.onSnapshot(
+                    fb.collection(db, 'artifacts', appId, 'public', 'data', 'series'),
+                    (snap) => {
+                        if (!snap.empty) {
+                            const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                            items.sort((a, b) => (a.order || 0) - (b.order || 0));
+                            state.series = items;
+                            saveLocalState();
+                            render();
+                        }
+                    },
+                    (err) => console.error('Series snapshot error:', err)
+                );
+
+                fb.onSnapshot(
+                    fb.collection(db, 'artifacts', appId, 'public', 'data', 'episodes'),
+                    (snap) => {
+                        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                        items.sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
+                        state.episodes = items;
+                        saveLocalState();
+                        render();
+                    },
+                    (err) => console.error('Episodes snapshot error:', err)
+                );
+
+                if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>LIVE SYNC</span>';
+            } catch (err) {
+                console.warn('Running in standalone mode:', err);
+                if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>ARCHIVE READY</span>';
+            }
+        }
+
+        async function seedInitialDataIfEmpty() {
+            if (!db || !currentUser || !fb) return;
+            try {
+                const seriesSnap = await fb.getDocs(fb.collection(db, 'artifacts', appId, 'public', 'data', 'series'));
+                if (seriesSnap.empty) {
+                    await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), DEFAULT_CONFIG);
+                    for (const s of DEFAULT_SERIES) {
+                        await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'series', s.id), s);
+                    }
+                    for (const ep of DEFAULT_EPISODES) {
+                        await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'episodes', ep.id), ep);
+                    }
+                }
+            } catch (err) {
+                console.error('Seed error:', err);
+            }
+        }
+
+        /* =========================================================
+         * 4. 저장 헬퍼 (로컬 저장소 즉시 반영 + Firestore 동기화)
+         * ========================================================= */
+        async function saveConfigToDB(newConfig) {
+            state.config = { ...newConfig };
+            saveLocalState();
+            if (db && currentUser && fb) {
+                await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), state.config);
+            }
+            render();
+        }
+
+        async function saveSeriesToDB(seriesObj) {
+            const idx = state.series.findIndex((s) => s.id === seriesObj.id);
+            if (idx >= 0) state.series[idx] = { ...seriesObj };
+            saveLocalState();
+            if (db && currentUser && fb) {
+                await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'series', seriesObj.id), seriesObj);
+            }
+            render();
+        }
+
+        async function saveEpisodeToDB(epObj) {
+            const idx = state.episodes.findIndex((e) => e.id === epObj.id);
+            if (idx >= 0) state.episodes[idx] = { ...epObj };
+            else state.episodes.push({ ...epObj });
+            state.episodes.sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
+            saveLocalState();
+
+            if (db && currentUser && fb) {
+                await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'episodes', epObj.id), epObj);
+            }
+            render();
+        }
+
+        async function deleteEpisodeFromDB(epId) {
+            state.episodes = state.episodes.filter((e) => e.id !== epId);
+            saveLocalState();
+            if (db && currentUser && fb) {
+                await fb.deleteDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'episodes', epId));
+            }
+            render();
+        }
+
+        async function saveSeriesToDB(seriesObj) {
+            const idx = state.series.findIndex((s) => s.id === seriesObj.id);
+            if (idx >= 0) state.series[idx] = { ...seriesObj };
+            if (db && currentUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'series', seriesObj.id), seriesObj);
+            }
+            render();
+        }
+
+        async function saveEpisodeToDB(epObj) {
+            const idx = state.episodes.findIndex((e) => e.id === epObj.id);
+            if (idx >= 0) state.episodes[idx] = { ...epObj };
+            else state.episodes.push({ ...epObj });
+            state.episodes.sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
+
+            if (db && currentUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'episodes', epObj.id), epObj);
+            }
+            render();
+        }
+
+        async function deleteEpisodeFromDB(epId) {
+            state.episodes = state.episodes.filter((e) => e.id !== epId);
+            if (db && currentUser) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'episodes', epId));
+            }
+            render();
+        }
+
+        /* =========================================================
+         * 5. 유틸리티 함수 (이미지 압축 업로드, 토스트, 모달, XSS 이스케이프)
+         * ========================================================= */
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message) {
+            const box = document.getElementById('toast-box');
+            box.textContent = message;
+            box.classList.remove('opacity-0', 'translate-y-4');
+            box.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', 'translate-y-4');
+            }, 2400);
+        }
+
+        // 파일 업로드 시 Firestore 1MB 제한에 걸리지 않도록 최대 720px JPEG로 압축
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 720;
+                        let { width, height } = img;
+                        if (width > maxDim || height > maxDim) {
+                            if (width > height) {
+                                height = Math.round((height * maxDim) / width);
+                                width = maxDim;
+                            } else {
+                                width = Math.round((width * maxDim) / height);
+                                height = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.72));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.handleFileToInput = async function (fileInput, targetInputId) {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageFile(file);
+                const target = document.getElementById(targetInputId);
+                if (target) target.value = dataUrl;
+                showToast('이미지가 변환되어 입력되었습니다.');
+            } catch (err) {
+                showToast('이미지 처리에 실패했습니다.');
+            }
+        };
+
+        window.openLightbox = function (url, caption) {
+            if (!url) return;
+            const modal = document.getElementById('lightbox-modal');
+            document.getElementById('lightbox-img').src = url;
+            document.getElementById('lightbox-caption').textContent = caption || '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeLightbox = function () {
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.openConfirmModal = function (text, onConfirm) {
+            document.getElementById('confirm-modal-text').textContent = text;
+            pendingConfirmAction = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeConfirmModal = function () {
+            pendingConfirmAction = null;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('confirm-modal-ok').addEventListener('click', async () => {
+            if (typeof pendingConfirmAction === 'function') {
+                await pendingConfirmAction();
+            }
+            window.closeConfirmModal();
+        });
+
+        /* =========================================================
+         * 6. 네비게이션 & 관리자 인증
+         * ========================================================= */
+        window.navigateTo = function (route, paramId = null) {
+            state.route = route;
+            if (route === 'series') state.selectedSeriesId = paramId;
+            if (route === 'reader') state.selectedEpisodeId = paramId;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            render();
+        };
+
+        window.openAdminGate = function () {
+            if (state.isAdmin) {
+                navigateTo('admin');
+                return;
+            }
+            const modal = document.getElementById('admin-login-modal');
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('admin-login-error').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('admin-password-input').focus(), 50);
+        };
+
+        window.closeAdminLogin = function () {
+            const modal = document.getElementById('admin-login-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pw = document.getElementById('admin-password-input').value.trim();
+            if (pw === 'void2026') {
+                state.isAdmin = true;
+                window.closeAdminLogin();
+                showToast('관리자 모드로 접속했습니다.');
+                navigateTo('admin');
+            } else {
+                document.getElementById('admin-login-error').classList.remove('hidden');
+            }
+        });
+
+        /* =========================================================
+         * 7. 뷰 렌더링: 메인 페이지 (HOME)
+         * ========================================================= */
+        function renderHomeView() {
+            const cfg = state.config;
+            const featuredSeries = state.series.find((s) => s.id === cfg.featuredSeriesId) || state.series[0];
+            const indexLabel = String(featuredSeries ? featuredSeries.order : 1).padStart(2, '0');
+            const isGranium = featuredSeries && featuredSeries.id === 'series-1';
+
+            const bgStyle = cfg.backgroundImage
+                ? `background-image: linear-gradient(180deg, rgba(10,10,12,0.72) 0%, rgba(10,10,12,0.92) 100%), url('${escapeHtml(cfg.backgroundImage)}'); background-size: cover; background-position: center;`
+                : '';
+
+            const activeTierData = GRANIUM_TIERS[state.activeTier] || GRANIUM_TIERS.semi;
+
+            return `
+                <div class="view-fade">
+                    <!-- 히어로 섹션 -->
+                    <section class="relative w-full py-14 sm:py-24 px-4 sm:px-6 overflow-hidden border-b border-white/5" style="${bgStyle}">
+                        <!-- 구석: 0초 미리보기 토글 버튼 -->
+                        <div class="max-w-6xl mx-auto flex items-center justify-between mb-10">
+                            <div class="inline-flex items-center gap-2.5 px-3 py-1 rounded-full border border-[#c5a059]/30 bg-black/50 font-mono-tab text-xs text-[#ead6a7]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#c93b3b] animate-pulse"></span>
+                                <span>FEATURED ${indexLabel} / 05</span>
+                            </div>
+
+                            <button type="button" onclick="toggleZeroPreview()"
+                                class="px-3 py-1.5 rounded-full text-[11px] font-mono-tab border ${state.previewZeroState ? 'border-[#c93b3b] bg-[#8a1c1c]/30 text-white' : 'border-white/15 bg-black/50 text-neutral-400 hover:text-[#ead6a7] hover:border-[#c5a059]/50'} transition">
+                                ${state.previewZeroState ? '카운트다운 복귀' : '0초 미리보기'}
+                            </button>
+                        </div>
+
+                        <div class="max-w-4xl mx-auto text-center">
+                            <div class="inline-flex items-center gap-3 mb-4">
+                                <span class="w-8 h-px bg-gradient-to-r from-transparent to-[#c5a059]/70"></span>
+                                <span class="text-[11px] sm:text-xs font-cinzel tracking-[0.32em] text-[#c5a059] uppercase">공백의 스토리 저장소 · Featured Story</span>
+                                <span class="w-8 h-px bg-gradient-to-l from-transparent to-[#c5a059]/70"></span>
+                            </div>
+
+                            <h1 class="font-cinzel text-4xl sm:text-6xl md:text-7xl font-bold tracking-[0.14em] sm:tracking-[0.18em] text-gold-metallic leading-tight mb-4">
+                                ${escapeHtml(cfg.featuredTitle)}
+                            </h1>
+
+                            <p class="text-sm sm:text-lg text-neutral-300 font-serif-kr font-light tracking-wider mb-10">
+                                “${escapeHtml(cfg.featuredSubtitle)}”
+                            </p>
+
+                            <!-- 카운트다운 영역 -->
+                            <div id="hero-countdown-box" class="${state.previewZeroState ? 'hidden' : ''} max-w-2xl mx-auto mb-10">
+                                <div class="grid grid-cols-4 gap-2.5 sm:gap-5">
+                                    <div class="void-card rounded-2xl py-4 sm:py-6 px-2">
+                                        <div id="cd-days" class="font-mono-tab text-3xl sm:text-5xl md:text-6xl font-bold text-white">00</div>
+                                        <div class="mt-1.5 text-[10px] sm:text-xs tracking-[0.22em] text-[#c5a059]">DAYS</div>
+                                    </div>
+                                    <div class="void-card rounded-2xl py-4 sm:py-6 px-2">
+                                        <div id="cd-hours" class="font-mono-tab text-3xl sm:text-5xl md:text-6xl font-bold text-white">00</div>
+                                        <div class="mt-1.5 text-[10px] sm:text-xs tracking-[0.22em] text-[#c5a059]">HOURS</div>
+                                    </div>
+                                    <div class="void-card rounded-2xl py-4 sm:py-6 px-2">
+                                        <div id="cd-minutes" class="font-mono-tab text-3xl sm:text-5xl md:text-6xl font-bold text-white">00</div>
+                                        <div class="mt-1.5 text-[10px] sm:text-xs tracking-[0.22em] text-[#c5a059]">MINS</div>
+                                    </div>
+                                    <div class="void-card rounded-2xl py-4 sm:py-6 px-2 border-[#8a1c1c]/50">
+                                        <div id="cd-seconds" class="font-mono-tab text-3xl sm:text-5xl md:text-6xl font-bold text-[#ead6a7]">00</div>
+                                        <div class="mt-1.5 text-[10px] sm:text-xs tracking-[0.22em] text-[#c93b3b]">SECS</div>
+                                    </div>
+                                </div>
+                                <div class="mt-4 text-xs font-mono-tab tracking-[0.15em] text-neutral-400">
+                                    TARGET: ${escapeHtml(formatTargetDateLabel(cfg.countdownTarget))}
+                                </div>
+                            </div>
+
+                            <!-- 0초 도달 시 전환 화면 (Hall Start) -->
+                            <div id="hero-zero-box" class="${state.previewZeroState ? '' : 'hidden'} max-w-xl mx-auto mb-10 py-10 px-6 rounded-2xl border border-[#8a1c1c]/70 bg-[#180a0c]/85 shadow-[0_0_50px_rgba(138,28,28,0.35)] view-fade">
+                                <div class="font-cinzel text-3xl sm:text-5xl font-bold tracking-[0.2em] text-gold-metallic mb-3">
+                                    Hall Start
+                                </div>
+                                <div class="font-mono-tab text-sm sm:text-lg tracking-[0.18em] text-[#ead6a7]">
+                                    2026 12 / 20 ~ 2027 1 / 1
+                                </div>
+                            </div>
+
+                            <!-- 핵심 CTA 버튼 -->
+                            <div class="flex flex-wrap items-center justify-center gap-3">
+                                <button type="button" onclick="navigateTo('archive')"
+                                    class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#8a1c1c] to-[#681212] hover:from-[#a82424] hover:to-[#8a1c1c] text-white text-sm sm:text-base font-medium tracking-wider shadow-[0_10px_30px_rgba(138,28,28,0.4)] transition transform hover:-translate-y-0.5 flex items-center gap-2">
+                                    <span>스토리 목록 보기</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 섹션 1: 세계관 & 스토리 시놉시스 -->
+                    <section class="max-w-5xl mx-auto px-4 sm:px-6 py-16">
+                        <div class="text-center mb-10">
+                            <div class="text-xs font-cinzel tracking-[0.28em] text-[#c5a059] uppercase mb-2">Worldbuilding &amp; Synopsis</div>
+                            <h2 class="text-2xl sm:text-3xl font-serif-kr font-bold text-white">
+                                ${isGranium ? 'THE GRANIUM LEAGUE' : escapeHtml(featuredSeries?.title || cfg.featuredTitle)}
+                            </h2>
+                        </div>
+
+                        ${isGranium ? `
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div class="void-card rounded-2xl p-6">
+                                    <div class="text-xs font-mono-tab text-[#c5a059] tracking-widest mb-2">01 // 배경</div>
+                                    <h3 class="text-base font-serif-kr font-bold text-white mb-3">권태에 빠진 지배층</h3>
+                                    <p class="text-sm text-neutral-300 leading-relaxed font-light">
+                                        화려한 사교계와 철저한 신분 질서 아래, 권태에 빠진 최상위 귀족들은 더 강렬하고 잔혹한 유흥을 원하기 시작했다.
+                                    </p>
+                                </div>
+                                <div class="void-card rounded-2xl p-6 border-[#8a1c1c]/40">
+                                    <div class="text-xs font-mono-tab text-[#c93b3b] tracking-widest mb-2">02 // 표적의 이유</div>
+                                    <h3 class="text-base font-serif-kr font-bold text-white mb-3">그 누구의 소유도 아닌 자들</h3>
+                                    <p class="text-sm text-neutral-300 leading-relaxed font-light">
+                                        노예는 귀족과 시민의 소중한 ‘재산’이기에 건드릴 수 없고, 시민은 법의 보호를 받는다. 결국 사라져도 법적·재산적 손실이 전혀 없는, 그 누구의 소유도 아닌 자들만이 은밀한 표적이 되었다.
+                                    </p>
+                                </div>
+                                <div class="void-card rounded-2xl p-6">
+                                    <div class="text-xs font-mono-tab text-[#c5a059] tracking-widest mb-2">03 // 사건의 시작</div>
+                                    <h3 class="text-base font-serif-kr font-bold text-white mb-3">티끌(Granum)들의 연회</h3>
+                                    <p class="text-sm text-neutral-300 leading-relaxed font-light">
+                                        어느 귀족이 이들을 납치해 목숨을 건 서바이벌 리그를 개최한다. 라틴어로 ‘티끌, 알갱이’를 뜻하는 Granum에서 이름을 딴 이 리그는, 지배층이 인간의 생명을 어떻게 내려다보는지 보여주는 잔혹한 연회다.
+                                    </p>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="void-card rounded-2xl p-8 max-w-3xl mx-auto text-center">
+                                <p class="text-base text-neutral-200 leading-relaxed font-light whitespace-pre-line">
+                                    ${escapeHtml(featuredSeries?.synopsis || '')}
+                                </p>
+                            </div>
+                        `}
+                    </section>
+
+                    <!-- 섹션 2: 4계급 인터랙티브 카드 (그레니엄 리그 대표 표지일 때 표시) -->
+                    ${isGranium ? `
+                        <section class="max-w-5xl mx-auto px-4 sm:px-6 pb-16">
+                            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+                                <div>
+                                    <div class="text-xs font-cinzel tracking-[0.26em] text-[#c5a059] uppercase mb-1">Social Hierarchy</div>
+                                    <h2 class="text-2xl font-serif-kr font-bold text-white">제국의 4계급 질서</h2>
+                                </div>
+                                <p class="text-xs text-neutral-400">계급 카드를 클릭하거나 마우스를 올려 상세 설정을 확인하세요.</p>
+                            </div>
+
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                                ${Object.entries(GRANIUM_TIERS).map(([key, t]) => `
+                                    <button type="button" onclick="selectTier('${key}')" onmouseenter="selectTier('${key}')"
+                                        class="tier-tab ${key === 'semi' ? 'tier-semi' : ''} ${state.activeTier === key ? 'active' : ''} rounded-xl p-4 text-left">
+                                        <div class="text-[10px] font-mono-tab tracking-[0.18em] ${t.color} mb-1">${t.badge}</div>
+                                        <div class="text-sm sm:text-base font-bold text-white">${t.title.split(' ')[0]}</div>
+                                        <div class="text-[11px] text-neutral-400 font-cinzel mt-0.5">${t.title.match(/\(([^)]+)\)/)?.[1] || ''}</div>
+                                    </button>
+                                `).join('')}
+                            </div>
+
+                            <!-- 선택된 계급 상세 패널 -->
+                            <div class="void-card rounded-2xl p-6 border-l-4 ${state.activeTier === 'semi' ? 'border-l-[#8a1c1c]' : 'border-l-[#c5a059]'}">
+                                <div class="flex items-center gap-2.5 mb-2">
+                                    <span class="text-xs font-mono-tab px-2 py-0.5 rounded bg-white/5 ${activeTierData.color}">${activeTierData.badge}</span>
+                                    <h3 class="text-lg font-serif-kr font-bold text-white">${activeTierData.title}</h3>
+                                </div>
+                                <p class="text-sm text-neutral-300 leading-relaxed mb-4">${activeTierData.desc}</p>
+
+                                ${activeTierData.subTags.length > 0 ? `
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                                        ${activeTierData.subTags.map((tag) => `
+                                            <div class="rounded-xl bg-[#180c0e]/80 border border-[#8a1c1c]/35 p-3.5">
+                                                <div class="text-xs font-bold text-[#e05252] mb-1"># ${tag.name}</div>
+                                                <div class="text-xs text-neutral-300 leading-relaxed">${tag.desc}</div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </section>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        window.selectTier = function (tierKey) {
+            if (state.activeTier === tierKey) return;
+            state.activeTier = tierKey;
+            render();
+        };
+
+        window.toggleZeroPreview = function () {
+            state.previewZeroState = !state.previewZeroState;
+            render();
+        };
+
+        function formatTargetDateLabel(isoStr) {
+            try {
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return isoStr;
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                const hh = String(d.getHours()).padStart(2, '0');
+                const mm = String(d.getMinutes()).padStart(2, '0');
+                return `${y}. ${m}. ${day} ${hh}:${mm} KST`;
+            } catch {
+                return isoStr;
+            }
+        }
+
+        function startCountdownTimer() {
+            clearInterval(countdownInterval);
+            if (state.route !== 'home') return;
+
+            const update = () => {
+                if (state.previewZeroState) return;
+                const target = new Date(state.config.countdownTarget).getTime();
+                const now = Date.now();
+                const diff = target - now;
+
+                const cdBox = document.getElementById('hero-countdown-box');
+                const zeroBox = document.getElementById('hero-zero-box');
+                if (!cdBox || !zeroBox) return;
+
+                if (isNaN(target) || diff <= 0) {
+                    cdBox.classList.add('hidden');
+                    zeroBox.classList.remove('hidden');
+                    return;
+                }
+
+                cdBox.classList.remove('hidden');
+                zeroBox.classList.add('hidden');
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+                const pad = (n) => String(n).padStart(2, '0');
+                const elD = document.getElementById('cd-days');
+                const elH = document.getElementById('cd-hours');
+                const elM = document.getElementById('cd-minutes');
+                const elS = document.getElementById('cd-seconds');
+                if (elD) elD.textContent = pad(days);
+                if (elH) elH.textContent = pad(hours);
+                if (elM) elM.textContent = pad(mins);
+                if (elS) elS.textContent = pad(secs);
+            };
+
+            update();
+            countdownInterval = setInterval(update, 1000);
+        }
+
+        /* =========================================================
+         * 8. 뷰 렌더링: 5대 스토리 목록 (ARCHIVE — 유튜브 재생목록 방식)
+         * ========================================================= */
+        function renderArchiveView() {
+            return `
+                <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 view-fade">
+                    <div class="mb-10">
+                        <div class="text-xs font-cinzel tracking-[0.28em] text-[#c5a059] uppercase mb-2">Universe Series Archive</div>
+                        <h1 class="text-3xl sm:text-4xl font-serif-kr font-bold text-white mb-2">스토리 목록</h1>
+                        <p class="text-sm text-neutral-400">공백의 스토리 저장소에 기록된 5개의 시리즈입니다. 공개된 시리즈를 선택해 에피소드를 열람하세요.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${state.series.map((s) => {
+                            const epCount = state.episodes.filter((e) => e.seriesId === s.id).length;
+                            const numLabel = String(s.order).padStart(2, '0');
+
+                            if (s.locked) {
+                                return `
+                                    <div class="locked-card rounded-2xl p-6 flex flex-col justify-between min-h-[290px]">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-mono-tab text-xs text-neutral-500">ARCHIVE #${numLabel}</span>
+                                            <span class="px-2.5 py-1 rounded-full bg-[#8a1c1c]/20 border border-[#8a1c1c]/40 font-mono-tab text-[10px] text-[#c93b3b]">
+                                                ${escapeHtml(s.badge || 'LOCKED / CLASSIFIED')}
+                                            </span>
+                                        </div>
+
+                                        <div class="my-8 text-center">
+                                            <div class="w-12 h-12 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-3 text-neutral-500">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                                </svg>
+                                            </div>
+                                            <h3 class="glitch-text text-lg font-serif-kr font-bold text-neutral-400 tracking-wider">${escapeHtml(s.title)}</h3>
+                                            <p class="font-mono-tab text-[11px] text-neutral-600 mt-1 uppercase">${escapeHtml(s.subtitle || 'CLASSIFIED')}</p>
+                                        </div>
+
+                                        <div class="text-[11px] font-mono-tab text-neutral-600 text-center border-t border-white/5 pt-3">
+                                            ACCESS RESTRICTED
+                                        </div>
+                                    </div>
+                                `;
+                            }
+
+                            return `
+                                <div onclick="navigateTo('series', '${s.id}')"
+                                    class="void-card void-card-hover rounded-2xl overflow-hidden cursor-pointer flex flex-col">
+                                    <div class="aspect-[16/9] bg-[#101014] relative overflow-hidden">
+                                        <img src="${escapeHtml(s.coverImage || `https://placehold.co/800x450/151113/c5a059?text=${encodeURIComponent(s.title)}`)}"
+                                             alt="${escapeHtml(s.title)}"
+                                             onerror="this.src='https://placehold.co/800x450/151113/c5a059?text=ARCHIVE+${numLabel}'"
+                                             class="w-full h-full object-cover hover:scale-105 transition duration-500">
+                                        <div class="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-black/20 to-transparent"></div>
+                                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/70 border border-[#c5a059]/35 font-mono-tab text-[10px] text-[#ead6a7]">
+                                            SERIES ${numLabel}
+                                        </span>
+                                        <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-black/75 border border-white/15 font-mono-tab text-[11px] text-neutral-200">
+                                            에피소드 ${epCount}화
+                                        </span>
+                                    </div>
+
+                                    <div class="p-5 flex-1 flex flex-col justify-between">
+                                        <div>
+                                            <div class="inline-block px-2.5 py-0.5 rounded-full bg-[#8a1c1c]/25 border border-[#8a1c1c]/50 text-[11px] font-mono-tab text-[#e88a8a] mb-2.5">
+                                                ${escapeHtml(s.badge)}
+                                            </div>
+                                            <h3 class="text-xl font-serif-kr font-bold text-white mb-1">${escapeHtml(s.title)}</h3>
+                                            <p class="text-xs font-cinzel tracking-widest text-[#c5a059]/80 mb-3">${escapeHtml(s.subtitle)}</p>
+                                            <p class="text-xs sm:text-sm text-neutral-400 leading-relaxed line-clamp-3">${escapeHtml(s.synopsis)}</p>
+                                        </div>
+
+                                        <div class="mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-[#ead6a7]">
+                                            <span>재생목록 열기</span>
+                                            <span>→</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </section>
+            `;
+        }
+
+        /* =========================================================
+         * 9. 뷰 렌더링: 시리즈 상세 (유튜브 재생목록 스타일 에피소드 리스트)
+         * ========================================================= */
+        function renderSeriesDetailView() {
+            const s = state.series.find((item) => item.id === state.selectedSeriesId);
+            if (!s) {
+                navigateTo('archive');
+                return '';
+            }
+            const eps = state.episodes
+                .filter((e) => e.seriesId === s.id)
+                .sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
+
+            return `
+                <section class="max-w-5xl mx-auto px-4 sm:px-6 py-10 view-fade">
+                    <button type="button" onclick="navigateTo('archive')" class="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-[#ead6a7] mb-6 transition">
+                        <span>←</span><span>스토리 목록으로 돌아가기</span>
+                    </button>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <!-- 좌측: 재생목록 헤더 카드 -->
+                        <div class="lg:col-span-4">
+                            <div class="void-card rounded-2xl overflow-hidden sticky top-24">
+                                <div class="aspect-[16/10] bg-[#101014]">
+                                    <img src="${escapeHtml(s.coverImage || `https://placehold.co/800x500/151113/c5a059?text=${encodeURIComponent(s.title)}`)}"
+                                         alt="${escapeHtml(s.title)}" class="w-full h-full object-cover">
+                                </div>
+                                <div class="p-5">
+                                    <div class="inline-block px-2.5 py-0.5 rounded-full bg-[#8a1c1c]/25 border border-[#8a1c1c]/50 text-[11px] font-mono-tab text-[#e88a8a] mb-3">
+                                        ${escapeHtml(s.badge)}
+                                    </div>
+                                    <h1 class="text-2xl font-serif-kr font-bold text-white mb-1">${escapeHtml(s.title)}</h1>
+                                    <p class="text-xs font-cinzel tracking-widest text-[#c5a059] mb-4">${escapeHtml(s.subtitle)}</p>
+                                    <p class="text-sm text-neutral-300 leading-relaxed mb-5">${escapeHtml(s.synopsis)}</p>
+                                    <div class="text-xs font-mono-tab text-neutral-500 pt-3 border-t border-white/10">
+                                        총 ${eps.length}개의 에피소드
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 우측: 에피소드 재생목록 리스트 -->
+                        <div class="lg:col-span-8 space-y-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <h2 class="text-lg font-serif-kr font-bold text-white">에피소드 목록</h2>
+                                <span class="text-xs font-mono-tab text-neutral-500">PLAYLIST VIEW</span>
+                            </div>
+
+                            ${eps.length === 0 ? `
+                                <div class="void-card rounded-2xl p-10 text-center text-neutral-400 text-sm">
+                                    아직 등록된 에피소드가 없습니다. 공개 일정을 기다려 주세요.
+                                </div>
+                            ` : eps.map((ep) => `
+                                <div onclick="navigateTo('reader', '${ep.id}')"
+                                    class="void-card void-card-hover rounded-2xl p-3.5 sm:p-4 cursor-pointer flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                                    <div class="w-full sm:w-40 aspect-[16/9] rounded-xl bg-[#0e0e12] overflow-hidden shrink-0 relative">
+                                        <img src="${escapeHtml(ep.image || s.coverImage || 'https://placehold.co/640x360/161418/c5a059?text=EPISODE')}"
+                                             alt="${escapeHtml(ep.title)}"
+                                             onerror="this.src='https://placehold.co/640x360/161418/c5a059?text=EP+${ep.episodeNumber}'"
+                                             class="w-full h-full object-cover">
+                                        <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 font-mono-tab text-[10px] text-[#ead6a7]">
+                                            EP.${String(ep.episodeNumber).padStart(2, '0')}
+                                        </span>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-[11px] font-mono-tab text-[#c5a059] mb-1">
+                                            EPISODE ${String(ep.episodeNumber).padStart(2, '0')} · ${escapeHtml(ep.publishedAt || '')}
+                                        </div>
+                                        <h3 class="text-base sm:text-lg font-serif-kr font-bold text-white mb-1 truncate">${escapeHtml(ep.title)}</h3>
+                                        <p class="text-xs sm:text-sm text-neutral-400 line-clamp-2">${escapeHtml(ep.summary || '')}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        /* =========================================================
+         * 10. 뷰 렌더링: 에피소드 리더 (READER)
+         * ========================================================= */
+        function renderReaderView() {
+            const ep = state.episodes.find((e) => e.id === state.selectedEpisodeId);
+            if (!ep) {
+                navigateTo('archive');
+                return '';
+            }
+            const parentSeries = state.series.find((s) => s.id === ep.seriesId);
+            const seriesEps = state.episodes
+                .filter((e) => e.seriesId === ep.seriesId)
+                .sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
+            const curIdx = seriesEps.findIndex((e) => e.id === ep.id);
+            const prevEp = curIdx > 0 ? seriesEps[curIdx - 1] : null;
+            const nextEp = curIdx >= 0 && curIdx < seriesEps.length - 1 ? seriesEps[curIdx + 1] : null;
+
+            return `
+                <article class="max-w-3xl mx-auto px-4 sm:px-6 py-10 view-fade">
+                    <div class="flex items-center justify-between mb-8">
+                        <button type="button" onclick="navigateTo('series', '${ep.seriesId}')" class="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-[#ead6a7] transition">
+                            <span>←</span><span>${escapeHtml(parentSeries?.title || '목록')}으로</span>
+                        </button>
+                        <span class="font-mono-tab text-xs text-[#c5a059]">EPISODE ${String(ep.episodeNumber).padStart(2, '0')}</span>
+                    </div>
+
+                    <header class="mb-8 pb-6 border-b border-white/10">
+                        <div class="text-xs font-mono-tab text-neutral-500 mb-2">${escapeHtml(ep.publishedAt || '')}</div>
+                        <h1 class="text-2xl sm:text-4xl font-serif-kr font-bold text-white leading-snug mb-3">${escapeHtml(ep.title)}</h1>
+                        ${ep.summary ? `<p class="text-sm sm:text-base text-neutral-400 font-light">${escapeHtml(ep.summary)}</p>` : ''}
+                    </header>
+
+                    ${ep.image ? `
+                        <figure class="mb-8 rounded-2xl overflow-hidden border border-white/10 cursor-pointer" onclick="openLightbox('${escapeHtml(ep.image)}', '${escapeHtml(ep.title)}')">
+                            <img src="${escapeHtml(ep.image)}" alt="${escapeHtml(ep.title)}" class="w-full h-auto object-cover">
+                        </figure>
+                    ` : ''}
+
+                    <div class="void-card rounded-2xl p-6 sm:p-10 text-neutral-200 text-base sm:text-[17px] leading-[1.95] font-light whitespace-pre-line tracking-wide">
+                        ${escapeHtml(ep.body)}
+                    </div>
+
+                    <!-- 이전화 / 다음화 네비게이션 -->
+                    <div class="mt-10 pt-6 border-t border-white/10 flex items-center justify-between gap-4">
+                        ${prevEp ? `
+                            <button type="button" onclick="navigateTo('reader', '${prevEp.id}')" class="px-4 py-2.5 rounded-xl border border-white/15 hover:border-[#c5a059]/60 text-xs sm:text-sm text-neutral-300 hover:text-white transition">
+                                ← 이전화 (EP.${String(prevEp.episodeNumber).padStart(2, '0')})
+                            </button>
+                        ` : '<div></div>'}
+
+                        ${nextEp ? `
+                            <button type="button" onclick="navigateTo('reader', '${nextEp.id}')" class="px-4 py-2.5 rounded-xl bg-[#8a1c1c] hover:bg-[#a82424] text-xs sm:text-sm text-white transition">
+                                다음화 (EP.${String(nextEp.episodeNumber).padStart(2, '0')}) →
+                            </button>
+                        ` : '<div></div>'}
+                    </div>
+                </article>
+            `;
+        }
+
+        /* =========================================================
+         * 11. 뷰 렌더링: 관리자 대시보드 (ADMIN)
+         * ========================================================= */
+        function renderAdminView() {
+            if (!state.isAdmin) {
+                navigateTo('home');
+                return '';
+            }
+
+            const tabs = [
+                { id: 'series', label: '1. 시리즈 관리' },
+                { id: 'episodes', label: '2. 에피소드 업로드' },
+                { id: 'cover', label: '3. 메인 표지 전환' }
+            ];
+
+            let tabContent = '';
+            if (state.adminTab === 'series') tabContent = renderAdminSeriesTab();
+            else if (state.adminTab === 'episodes') tabContent = renderAdminEpisodesTab();
+            else if (state.adminTab === 'cover') tabContent = renderAdminCoverTab();
+
+            return `
+                <section class="max-w-5xl mx-auto px-4 sm:px-6 py-10 view-fade">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                        <div>
+                            <div class="text-xs font-mono-tab tracking-[0.22em] text-[#c5a059] uppercase">Admin Control Panel</div>
+                            <h1 class="text-2xl sm:text-3xl font-serif-kr font-bold text-white">관리자 모드</h1>
+                        </div>
+                        <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-xl border border-white/15 text-xs text-neutral-300 hover:border-[#8a1c1c] hover:text-white transition self-start sm:self-auto">
+                            관리자 로그아웃
+                        </button>
+                    </div>
+
+                    <!-- 탭 버튼 -->
+                    <div class="flex flex-wrap gap-2 mb-8 border-b border-white/10 pb-4">
+                        ${tabs.map((t) => `
+                            <button type="button" onclick="setAdminTab('${t.id}')"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition ${state.adminTab === t.id ? 'bg-[#8a1c1c] text-white shadow-lg' : 'bg-white/[0.04] text-neutral-400 hover:text-white'}">
+                                ${t.label}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    ${tabContent}
+                </section>
+            `;
+        }
+
+        window.setAdminTab = function (tabId) {
+            state.adminTab = tabId;
+            state.editingEpisodeId = null;
+            render();
+        };
+
+        window.logoutAdmin = function () {
+            state.isAdmin = false;
+            showToast('관리자 모드에서 로그아웃했습니다.');
+            navigateTo('home');
+        };
+
+        /* ----- 관리자 탭 1: 시리즈 관리 ----- */
+        function renderAdminSeriesTab() {
+            return `
+                <div class="space-y-5">
+                    <div class="text-xs text-neutral-400">
+                        5개의 시리즈 슬롯을 관리합니다. 비공개(LOCKED) 상태를 해제하면 스토리 목록에 즉시 공개됩니다.
+                    </div>
+                    ${state.series.map((s) => `
+                        <form onsubmit="saveSeriesForm(event, '${s.id}')" class="void-card rounded-2xl p-5 sm:p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="px-2 py-0.5 rounded bg-white/5 font-mono-tab text-xs text-[#c5a059]">SERIES 0${s.order}</span>
+                                    <h3 class="text-base font-serif-kr font-bold text-white">${escapeHtml(s.title)}</h3>
+                                </div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-neutral-300">
+                                    <input type="checkbox" name="locked" ${s.locked ? 'checked' : ''} class="accent-[#8a1c1c] w-4 h-4">
+                                    <span>비공개 잠금 (CLASSIFIED)</span>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs text-neutral-400 mb-1.5">시리즈 제목</label>
+                                    <input name="title" type="text" required value="${escapeHtml(s.title)}"
+                                        class="w-full px-3.5 py-2 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-neutral-400 mb-1.5">영문 부제</label>
+                                    <input name="subtitle" type="text" value="${escapeHtml(s.subtitle)}"
+                                        class="w-full px-3.5 py-2 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-neutral-400 mb-1.5">공개 상태 / 날짜 뱃지</label>
+                                    <input name="badge" type="text" value="${escapeHtml(s.badge)}"
+                                        class="w-full px-3.5 py-2 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-neutral-400 mb-1.5">커버 이미지 (URL 또는 파일 업로드)</label>
+                                    <div class="flex gap-2">
+                                        <input id="series-cover-${s.id}" name="coverImage" type="text" value="${escapeHtml(s.coverImage || '')}" placeholder="https://..."
+                                            class="flex-1 px-3.5 py-2 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                        <label class="px-3 py-2 rounded-xl border border-white/15 bg-white/5 hover:border-[#c5a059]/60 text-xs text-neutral-200 cursor-pointer shrink-0 flex items-center">
+                                            파일
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleFileToInput(this, 'series-cover-${s.id}')">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">시놉시스</label>
+                                <textarea name="synopsis" rows="2"
+                                    class="w-full px-3.5 py-2 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">${escapeHtml(s.synopsis || '')}</textarea>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-5 py-2 rounded-xl bg-[#8a1c1c] hover:bg-[#a82424] text-xs sm:text-sm font-medium text-white transition">
+                                    시리즈 저장
+                                </button>
+                            </div>
+                        </form>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        window.saveSeriesForm = async function (e, seriesId) {
+            e.preventDefault();
+            const existing = state.series.find((s) => s.id === seriesId);
+            if (!existing) return;
+            const fd = new FormData(e.target);
+            const updated = {
+                ...existing,
+                title: (fd.get('title') || '').toString().trim(),
+                subtitle: (fd.get('subtitle') || '').toString().trim(),
+                badge: (fd.get('badge') || '').toString().trim(),
+                coverImage: (fd.get('coverImage') || '').toString().trim(),
+                synopsis: (fd.get('synopsis') || '').toString().trim(),
+                locked: fd.get('locked') === 'on'
+            };
+            await saveSeriesToDB(updated);
+            showToast(`'${updated.title}' 시리즈가 저장되었습니다.`);
+        };
+
+        /* ----- 관리자 탭 2: 에피소드 업로드 (유튜브 재생목록 방식) ----- */
+        function renderAdminEpisodesTab() {
+            const editingEp = state.editingEpisodeId
+                ? state.episodes.find((e) => e.id === state.editingEpisodeId)
+                : null;
+
+            return `
+                <div class="space-y-8">
+                    <!-- 업로드 / 수정 폼 -->
+                    <form onsubmit="saveEpisodeForm(event)" class="void-card rounded-2xl p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                            <h3 class="text-lg font-serif-kr font-bold text-white">
+                                ${editingEp ? '에피소드 수정' : '새 에피소드 업로드'}
+                            </h3>
+                            ${editingEp ? `
+                                <button type="button" onclick="cancelEditEpisode()" class="text-xs text-neutral-400 hover:text-white">수정 취소</button>
+                            ` : ''}
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs text-neutral-400 mb-1.5">소속 시리즈 (재생목록 선택)</label>
+                                <select name="seriesId" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                    ${state.series.map((s) => `
+                                        <option value="${s.id}" ${editingEp && editingEp.seriesId === s.id ? 'selected' : ''}>
+                                            [0${s.order}] ${escapeHtml(s.title)} ${s.locked ? '(비공개)' : ''}
+                                        </option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">회차 번호 (예: 0, 1, 2)</label>
+                                <input name="episodeNumber" type="number" min="0" required value="${editingEp ? editingEp.episodeNumber : 1}"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">에피소드 제목</label>
+                                <input name="title" type="text" required placeholder="예: 제1화 : 초대장의 주인" value="${editingEp ? escapeHtml(editingEp.title) : ''}"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">첨부 이미지 (URL 또는 파일 업로드)</label>
+                                <div class="flex gap-2">
+                                    <input id="ep-image-input" name="image" type="text" placeholder="https://..." value="${editingEp ? escapeHtml(editingEp.image || '') : ''}"
+                                        class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                    <label class="px-3 py-2 rounded-xl border border-white/15 bg-white/5 hover:border-[#c5a059]/60 text-xs text-neutral-200 cursor-pointer shrink-0 flex items-center">
+                                        파일
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleFileToInput(this, 'ep-image-input')">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-neutral-400 mb-1.5">한 줄 요약</label>
+                            <input name="summary" type="text" placeholder="에피소드의 짧은 소개 문구" value="${editingEp ? escapeHtml(editingEp.summary || '') : ''}"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-neutral-400 mb-1.5">본문 내용</label>
+                            <textarea name="body" rows="8" required placeholder="스토리 본문을 입력하세요. 줄바꿈이 그대로 유지됩니다."
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white leading-relaxed focus:outline-none focus:border-[#c5a059]">${editingEp ? escapeHtml(editingEp.body) : ''}</textarea>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#8a1c1c] hover:bg-[#a82424] text-sm font-medium text-white transition shadow-lg">
+                                ${editingEp ? '수정 완료' : '에피소드 발행'}
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 등록된 에피소드 목록 -->
+                    <div class="space-y-3">
+                        <h3 class="text-base font-serif-kr font-bold text-white">등록된 에피소드 (${state.episodes.length})</h3>
+                        ${state.episodes.length === 0 ? `
+                            <div class="void-card rounded-2xl p-8 text-center text-xs text-neutral-500">등록된 에피소드가 없습니다.</div>
+                        ` : state.episodes.map((ep) => {
+                            const parent = state.series.find((s) => s.id === ep.seriesId);
+                            return `
+                                <div class="void-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-[11px] font-mono-tab text-[#c5a059]">
+                                            ${escapeHtml(parent?.title || ep.seriesId)} · EP.${String(ep.episodeNumber).padStart(2, '0')}
+                                        </div>
+                                        <div class="text-sm font-bold text-white truncate">${escapeHtml(ep.title)}</div>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button type="button" onclick="editEpisode('${ep.id}')" class="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-neutral-300 hover:border-[#c5a059] hover:text-white transition">수정</button>
+                                        <button type="button" onclick="confirmDeleteEpisode('${ep.id}')" class="px-3 py-1.5 rounded-lg border border-[#8a1c1c]/50 text-xs text-[#e05252] hover:bg-[#8a1c1c] hover:text-white transition">삭제</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        window.saveEpisodeForm = async function (e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const isEdit = Boolean(state.editingEpisodeId);
+            const today = new Date().toISOString().slice(0, 10);
+
+            const epObj = {
+                id: isEdit ? state.editingEpisodeId : 'ep-' + Date.now(),
+                seriesId: (fd.get('seriesId') || 'series-1').toString(),
+                episodeNumber: Number(fd.get('episodeNumber') || 0),
+                title: (fd.get('title') || '').toString().trim(),
+                summary: (fd.get('summary') || '').toString().trim(),
+                image: (fd.get('image') || '').toString().trim(),
+                body: (fd.get('body') || '').toString(),
+                publishedAt: today
+            };
+
+            await saveEpisodeToDB(epObj);
+            state.editingEpisodeId = null;
+            showToast(isEdit ? '에피소드가 수정되었습니다.' : '새 에피소드가 발행되었습니다.');
+            render();
+        };
+
+        window.editEpisode = function (epId) {
+            state.editingEpisodeId = epId;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.cancelEditEpisode = function () {
+            state.editingEpisodeId = null;
+            render();
+        };
+
+        window.confirmDeleteEpisode = function (epId) {
+            const ep = state.episodes.find((e) => e.id === epId);
+            openConfirmModal(`'${ep?.title || '에피소드'}'을(를) 영구 삭제하시겠습니까?`, async () => {
+                await deleteEpisodeFromDB(epId);
+                showToast('에피소드가 삭제되었습니다.');
+            });
+        };
+
+        /* ----- 관리자 탭 3: 메인 표지 전환 ----- */
+        function renderAdminCoverTab() {
+            const cfg = state.config;
+            return `
+                <div class="space-y-6">
+                    <!-- 빠른 전환 버튼 -->
+                    <div class="void-card rounded-2xl p-5">
+                        <div class="text-xs font-mono-tab text-[#c5a059] mb-2">QUICK SWITCH</div>
+                        <p class="text-xs text-neutral-400 mb-3">클릭 한 번으로 메인 표지 설정을 해당 시리즈의 기본값으로 불러옵니다.</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${state.series.map((s) => `
+                                <button type="button" onclick="applySeriesToCover('${s.id}')"
+                                    class="px-3.5 py-2 rounded-xl text-xs border ${cfg.featuredSeriesId === s.id ? 'border-[#c5a059] bg-[#c5a059]/15 text-[#ead6a7]' : 'border-white/10 bg-white/[0.03] text-neutral-300 hover:border-white/30'} transition">
+                                    0${s.order}. ${escapeHtml(s.title)}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 세부 설정 폼 -->
+                    <form onsubmit="saveCoverForm(event)" class="void-card rounded-2xl p-5 sm:p-6 space-y-4">
+                        <h3 class="text-lg font-serif-kr font-bold text-white pb-3 border-b border-white/10">메인 표지 세부 설정</h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">대표 시리즈 연결</label>
+                                <select id="cover-series-select" name="featuredSeriesId" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                    ${state.series.map((s) => `
+                                        <option value="${s.id}" ${cfg.featuredSeriesId === s.id ? 'selected' : ''}>
+                                            [0${s.order}] ${escapeHtml(s.title)}
+                                        </option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">카운트다운 목표 일시 (ISO / KST)</label>
+                                <input id="cover-countdown-input" name="countdownTarget" type="text" required value="${escapeHtml(cfg.countdownTarget)}" placeholder="2026-12-20T21:00:00+09:00"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm font-mono-tab text-white focus:outline-none focus:border-[#c5a059]">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">메인 히어로 타이틀</label>
+                                <input id="cover-title-input" name="featuredTitle" type="text" required value="${escapeHtml(cfg.featuredTitle)}"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-neutral-400 mb-1.5">메인 서브 카피</label>
+                                <input id="cover-subtitle-input" name="featuredSubtitle" type="text" value="${escapeHtml(cfg.featuredSubtitle)}"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-neutral-400 mb-1.5">메인 배경 이미지 (선택 · URL 또는 파일 업로드)</label>
+                            <div class="flex gap-2">
+                                <input id="cover-bg-input" name="backgroundImage" type="text" value="${escapeHtml(cfg.backgroundImage || '')}" placeholder="비워두면 기본 칠흑 배경 적용"
+                                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] border border-white/15 text-sm text-white focus:outline-none focus:border-[#c5a059]">
+                                <label class="px-3 py-2 rounded-xl border border-white/15 bg-white/5 hover:border-[#c5a059]/60 text-xs text-neutral-200 cursor-pointer shrink-0 flex items-center">
+                                    파일
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleFileToInput(this, 'cover-bg-input')">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#8a1c1c] hover:bg-[#a82424] text-sm font-medium text-white transition shadow-lg">
+                                메인 표지 적용
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        window.applySeriesToCover = async function (seriesId) {
+            const s = state.series.find((item) => item.id === seriesId);
+            if (!s) return;
+
+            const defaultTarget = s.id === 'series-2'
+                ? '2026-12-25T21:00:00+09:00'
+                : '2026-12-20T21:00:00+09:00';
+
+            const newConfig = {
+                ...state.config,
+                featuredSeriesId: s.id,
+                featuredTitle: s.subtitle || s.title,
+                featuredSubtitle: s.synopsis || s.title,
+                countdownTarget: defaultTarget
+            };
+            await saveConfigToDB(newConfig);
+            showToast(`메인 표지가 '${s.title}'(으)로 전환되었습니다.`);
+        };
+
+        window.saveCoverForm = async function (e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const newConfig = {
+                featuredSeriesId: (fd.get('featuredSeriesId') || 'series-1').toString(),
+                featuredTitle: (fd.get('featuredTitle') || '').toString().trim(),
+                featuredSubtitle: (fd.get('featuredSubtitle') || '').toString().trim(),
+                countdownTarget: (fd.get('countdownTarget') || '').toString().trim(),
+                backgroundImage: (fd.get('backgroundImage') || '').toString().trim()
+            };
+            await saveConfigToDB(newConfig);
+            showToast('메인 표지 설정이 저장되었습니다.');
+        };
+
+        /* =========================================================
+         * 12. 메인 렌더러 & 네비게이션 하이라이트
+         * ========================================================= */
+        function render() {
+            const root = document.getElementById('app-root');
+            if (!root) return;
+
+            let html = '';
+            if (state.route === 'home') html = renderHomeView();
+            else if (state.route === 'archive') html = renderArchiveView();
+            else if (state.route === 'series') html = renderSeriesDetailView();
+            else if (state.route === 'reader') html = renderReaderView();
+            else if (state.route === 'admin') html = renderAdminView();
+            else html = renderHomeView();
+
+            root.innerHTML = html;
+
+            // 상단 네비게이션 활성화 스타일 갱신
+            document.querySelectorAll('.nav-btn').forEach((btn) => {
+                const target = btn.getAttribute('data-nav');
+                const isActive =
+                    (target === 'home' && state.route === 'home') ||
+                    (target === 'archive' && ['archive', 'series', 'reader'].includes(state.route));
+                btn.classList.toggle('text-[#ead6a7]', isActive);
+                btn.classList.toggle('bg-white/[0.06]', isActive);
+                btn.classList.toggle('text-neutral-300', !isActive);
+            });
+
+            const adminBtn = document.getElementById('admin-nav-btn');
+            if (adminBtn) {
+                adminBtn.classList.toggle('border-[#c5a059]', state.isAdmin);
+                adminBtn.classList.toggle('text-[#ead6a7]', state.isAdmin);
+            }
+
+            startCountdownTimer();
+        }
+
+        /* =========================================================
+         * 13. 배경 파티클 캔버스 (Granum / 재 입자 효과)
+         * ========================================================= */
+        function initParticles() {
+            const canvas = document.getElementById('void-particles');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let width = 0;
+            let height = 0;
+            const particles = [];
+            const count = 48;
+
+            const resize = () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            };
+            resize();
+            window.addEventListener('resize', resize);
+
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 1.8 + 0.5,
+                    vx: (Math.random() - 0.5) * 0.25,
+                    vy: -(Math.random() * 0.35 + 0.1),
+                    alpha: Math.random() * 0.45 + 0.12,
+                    gold: Math.random() > 0.35
+                });
+            }
+
+            const tick = () => {
+                ctx.clearRect(0, 0, width, height);
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.y < -10) {
+                        p.y = height + 10;
+                        p.x = Math.random() * width;
+                    }
+                    if (p.x < -10) p.x = width + 10;
+                    if (p.x > width + 10) p.x = -10;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = p.gold
+                        ? `rgba(197, 160, 89, ${p.alpha})`
+                        : `rgba(220, 220, 225, ${p.alpha * 0.6})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(tick);
+            };
+            tick();
+        }
+
+        // ESC 키로 모달 닫기
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                window.closeLightbox();
+                window.closeAdminLogin();
+                window.closeConfirmModal();
+            }
+        });
+
+        /* =========================================================
+         * 14. 앱 부트스트랩
+         * ========================================================= */
+        initParticles();
+        render();
+        initFirebase();
+    </script>
+</body>
+</html>
